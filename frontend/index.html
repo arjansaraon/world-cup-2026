@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026 World Cup Model</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+    }
+
+    header {
+      max-width: 1300px;
+      margin: 0 auto 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    header h1 span { color: #60a5fa; }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .controls label {
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+
+    select, input[type=number] {
+      background: #1e2130;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+    }
+
+    input[type=range] {
+      accent-color: #2563eb;
+      cursor: pointer;
+    }
+
+    button#run-btn {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 20px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    button#run-btn:hover { background: #1d4ed8; }
+    button#run-btn:disabled { background: #334155; cursor: not-allowed; }
+
+    #status {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      min-width: 180px;
+    }
+
+    /* Tabs */
+    .tabs {
+      max-width: 1300px;
+      margin: 0 auto 16px;
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      color: #64748b;
+      font-size: 0.9rem;
+      font-weight: 500;
+      padding: 8px 18px;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: color 0.12s, border-color 0.12s;
+    }
+
+    .tab-btn:hover { color: #e2e8f0; }
+    .tab-btn.active { color: #60a5fa; border-bottom-color: #60a5fa; }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Filter bar */
+    .filter-bar {
+      max-width: 1300px;
+      margin: 0 auto 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .filter-bar label { font-size: 0.85rem; color: #94a3b8; }
+
+    #group-filter {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .grp-btn {
+      background: #1e2130;
+      border: 1px solid #334155;
+      color: #94a3b8;
+      border-radius: 5px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .grp-btn.active {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #fff;
+    }
+
+    .table-wrap {
+      max-width: 1300px;
+      margin: 0 auto;
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid #1e293b;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    thead {
+      background: #161926;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    th {
+      padding: 12px 14px;
+      text-align: left;
+      font-weight: 600;
+      color: #94a3b8;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    th:hover { color: #e2e8f0; }
+    th.sorted { color: #60a5fa; }
+    th .sort-arrow { margin-left: 4px; font-size: 0.7rem; opacity: 0.7; }
+
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #1a2035;
+      white-space: nowrap;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #161c2d; }
+
+    .group-badge {
+      display: inline-block;
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      background: #1e293b;
+      color: #60a5fa;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-align: center;
+      line-height: 22px;
+    }
+
+    .team-name { font-weight: 500; }
+    .elo-val { font-variant-numeric: tabular-nums; color: #cbd5e1; }
+
+    /* Probability bars */
+    .prob-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 80px;
+    }
+
+    .prob-bar-wrap {
+      width: 54px;
+      height: 6px;
+      background: #1e293b;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .prob-bar {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.4s ease;
+    }
+
+    .prob-text {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.82rem;
+      min-width: 38px;
+      text-align: right;
+    }
+
+    /* Color scale by stage */
+    .bar-group  { background: #3b82f6; }
+    .bar-r16    { background: #8b5cf6; }
+    .bar-qf     { background: #f59e0b; }
+    .bar-sf     { background: #f97316; }
+    .bar-final  { background: #ef4444; }
+    .bar-winner { background: #22c55e; }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 24px;
+      color: #475569;
+    }
+
+    .empty-state p { margin-top: 8px; font-size: 0.9rem; }
+
+    .spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid #334155;
+      border-top-color: #60a5fa;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* -----------------------------------------------------------------------
+       Matches tab
+    ----------------------------------------------------------------------- */
+    .matches-wrap {
+      max-width: 1300px;
+      margin: 0 auto;
+    }
+
+    .matches-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 16px;
+    }
+
+    .group-card {
+      background: #161926;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .group-card-header {
+      background: #1e2130;
+      padding: 10px 14px;
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    .group-card-header .grp-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #60a5fa;
+    }
+
+    .group-card-header .grp-teams {
+      font-size: 0.75rem;
+      color: #64748b;
+    }
+
+    .match-row {
+      padding: 10px 14px;
+      border-bottom: 1px solid #1a2035;
+    }
+
+    .match-row:last-child { border-bottom: none; }
+
+    .match-round-label {
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #475569;
+      margin-bottom: 5px;
+    }
+
+    .match-teams {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .match-team {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: #e2e8f0;
+      flex: 1;
+    }
+
+    .match-team.right { text-align: right; }
+
+    .match-xg {
+      font-size: 0.75rem;
+      color: #64748b;
+      font-variant-numeric: tabular-nums;
+      padding: 0 8px;
+      white-space: nowrap;
+    }
+
+    /* W/D/L stacked bar */
+    .wdl-bar-wrap {
+      display: flex;
+      height: 5px;
+      border-radius: 3px;
+      overflow: hidden;
+      gap: 1px;
+      margin-bottom: 4px;
+    }
+
+    .wdl-seg { height: 100%; border-radius: 2px; }
+    .wdl-win  { background: #22c55e; }
+    .wdl-draw { background: #94a3b8; }
+    .wdl-loss { background: #ef4444; }
+
+    .wdl-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      font-variant-numeric: tabular-nums;
+      color: #64748b;
+    }
+
+    .wdl-labels .wdl-w { color: #4ade80; }
+    .wdl-labels .wdl-d { color: #94a3b8; }
+    .wdl-labels .wdl-l { color: #f87171; }
+
+    .matches-status {
+      text-align: center;
+      padding: 48px;
+      color: #475569;
+      font-size: 0.9rem;
+    }
+
+    /* -----------------------------------------------------------------------
+       Expected Standings tab
+    ----------------------------------------------------------------------- */
+    .standings-wrap {
+      max-width: 1300px;
+      margin: 0 auto;
+    }
+
+    .standings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .standings-card {
+      background: #161926;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .standings-card-header {
+      background: #1e2130;
+      padding: 9px 14px;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .standings-card-header .sc-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #60a5fa;
+    }
+
+    .standings-row {
+      padding: 8px 14px;
+      border-bottom: 1px solid #1a2035;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .standings-row:last-child { border-bottom: none; }
+
+    .standings-rank {
+      font-size: 0.72rem;
+      color: #475569;
+      width: 14px;
+      flex-shrink: 0;
+    }
+
+    .standings-team {
+      font-size: 0.84rem;
+      font-weight: 500;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .standings-bar-wrap {
+      width: 60px;
+      height: 5px;
+      background: #1e293b;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .standings-bar {
+      height: 100%;
+      border-radius: 3px;
+      background: #3b82f6;
+    }
+
+    .standings-pct {
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+      color: #94a3b8;
+      width: 38px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .standings-placeholder {
+      text-align: center;
+      padding: 48px;
+      color: #475569;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>2026 World Cup <span>Elo Model</span></h1>
+  <div class="controls">
+    <label for="sims-input">Simulations:</label>
+    <select id="sims-input">
+      <option value="10000">10,000 (fast)</option>
+      <option value="50000" selected>50,000</option>
+      <option value="100000">100,000 (slow)</option>
+    </select>
+    <label for="home-adv" title="Extra Elo points added to USA, Canada &amp; Mexico in group-stage matches only">Host bonus:</label>
+    <input id="home-adv" type="number" min="0" max="300" step="25" value="125" style="width:65px" />
+    <label for="sigma-input" title="Elo uncertainty per simulation — higher = more path variance, spreads winner% away from favourites">Noise σ:</label>
+    <input id="sigma-input" type="number" min="0" max="200" step="10" value="75" style="width:60px" />
+    <label for="tm-blend" title="Blend Transfermarkt squad values with Elo (0% = pure Elo, 100% = pure TM)">TM Blend:</label>
+    <input id="tm-blend" type="range" min="0" max="100" step="5" value="30" style="width:80px" />
+    <span id="tm-blend-label" style="font-size:0.82rem;color:#94a3b8;min-width:28px">30%</span>
+    <button id="run-btn">Run Simulation</button>
+    <span id="status">Click Run to start</span>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="odds">Tournament Odds</button>
+  <button class="tab-btn" data-tab="standings">Expected Standings</button>
+  <button class="tab-btn" data-tab="matches">Group Matches</button>
+</div>
+
+<!-- Tab 1: Tournament Odds -->
+<div id="tab-odds" class="tab-content active">
+  <div class="filter-bar">
+    <label>Group:</label>
+    <div id="group-filter">
+      <button class="grp-btn active" data-group="ALL">All</button>
+      <button class="grp-btn" data-group="A">A</button>
+      <button class="grp-btn" data-group="B">B</button>
+      <button class="grp-btn" data-group="C">C</button>
+      <button class="grp-btn" data-group="D">D</button>
+      <button class="grp-btn" data-group="E">E</button>
+      <button class="grp-btn" data-group="F">F</button>
+      <button class="grp-btn" data-group="G">G</button>
+      <button class="grp-btn" data-group="H">H</button>
+      <button class="grp-btn" data-group="I">I</button>
+      <button class="grp-btn" data-group="J">J</button>
+      <button class="grp-btn" data-group="K">K</button>
+      <button class="grp-btn" data-group="L">L</button>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table id="results-table">
+      <thead>
+        <tr>
+          <th data-col="rank">#<span class="sort-arrow">▼</span></th>
+          <th data-col="group">Grp</th>
+          <th data-col="team">Team</th>
+          <th data-col="elo">Elo<span class="sort-arrow"></span></th>
+          <th data-col="group_prob">Advance<span class="sort-arrow"></span></th>
+          <th data-col="r16">R16<span class="sort-arrow"></span></th>
+          <th data-col="qf">QF<span class="sort-arrow"></span></th>
+          <th data-col="sf">SF<span class="sort-arrow"></span></th>
+          <th data-col="final">Final<span class="sort-arrow"></span></th>
+          <th data-col="winner">Win %<span class="sort-arrow"></span></th>
+        </tr>
+      </thead>
+      <tbody id="table-body">
+        <tr>
+          <td colspan="10">
+            <div class="empty-state">
+              <div>No data yet</div>
+              <p>Click "Run Simulation" to generate probabilities</p>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Tab 2: Expected Standings -->
+<div id="tab-standings" class="tab-content">
+  <div class="standings-wrap">
+    <div id="standings-placeholder" class="standings-placeholder">
+      Run simulation to see expected group standings
+    </div>
+    <div id="standings-grid" class="standings-grid" style="display:none"></div>
+  </div>
+</div>
+
+<!-- Tab 3: Group Matches -->
+<div id="tab-matches" class="tab-content">
+  <div class="matches-wrap">
+    <div id="matches-status" class="matches-status">Loading matches…</div>
+    <div id="matches-grid" class="matches-grid" style="display:none"></div>
+  </div>
+</div>
+
+<script>
+  const API_BASE = "";  // same origin
+  let allData = [];
+  let sortCol = "winner";
+  let sortAsc = false;
+  let activeGroup = "ALL";
+  let matchesLoaded = false;
+  let matchesParamsKey = "";
+
+  const colMax = {};
+
+  // Group order and membership (mirrors backend data.py)
+  const GROUPS_ORDER = ["A","B","C","D","E","F","G","H","I","J","K","L"];
+  const GROUP_TEAMS = {
+    A: ["Mexico","South Africa","South Korea","Czechia"],
+    B: ["Canada","Bosnia and Herzegovina","Qatar","Switzerland"],
+    C: ["Brazil","Morocco","Haiti","Scotland"],
+    D: ["United States","Paraguay","Australia","Turkey"],
+    E: ["Germany","Curaçao","Ivory Coast","Ecuador"],
+    F: ["Netherlands","Japan","Sweden","Tunisia"],
+    G: ["Belgium","Egypt","Iran","New Zealand"],
+    H: ["Spain","Cabo Verde","Saudi Arabia","Uruguay"],
+    I: ["France","Senegal","Iraq","Norway"],
+    J: ["Argentina","Algeria","Austria","Jordan"],
+    K: ["Portugal","DR Congo","Uzbekistan","Colombia"],
+    L: ["England","Croatia","Ghana","Panama"],
+  };
+
+  // -----------------------------------------------------------------------
+  // TM blend slider
+  // -----------------------------------------------------------------------
+  document.getElementById("tm-blend").addEventListener("input", e => {
+    document.getElementById("tm-blend-label").textContent = e.target.value + "%";
+  });
+
+  function getTmBlend() {
+    return (parseInt(document.getElementById("tm-blend").value, 10) / 100).toFixed(2);
+  }
+
+  function getHomeAdv() {
+    return document.getElementById("home-adv").value;
+  }
+
+  // -----------------------------------------------------------------------
+  // Tab switching
+  // -----------------------------------------------------------------------
+  document.querySelector(".tabs").addEventListener("click", e => {
+    const btn = e.target.closest(".tab-btn");
+    if (!btn) return;
+    const tab = btn.dataset.tab;
+
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + tab).classList.add("active");
+
+    if (tab === "matches") {
+      const key = `${getHomeAdv()}_${getTmBlend()}`;
+      if (!matchesLoaded || matchesParamsKey !== key) {
+        loadMatches();
+      }
+    }
+  });
+
+  // -----------------------------------------------------------------------
+  // Run simulation
+  // -----------------------------------------------------------------------
+  document.getElementById("run-btn").addEventListener("click", async () => {
+    const n = document.getElementById("sims-input").value;
+    const homeAdv = getHomeAdv();
+    const sigma = document.getElementById("sigma-input").value;
+    const tmBlend = getTmBlend();
+    const btn = document.getElementById("run-btn");
+    const status = document.getElementById("status");
+
+    btn.disabled = true;
+    status.innerHTML = '<span class="spinner"></span>Running…';
+
+    try {
+      const res = await fetch(
+        `${API_BASE}/api/simulate?n=${n}&home_advantage=${homeAdv}&sigma=${sigma}&tm_blend=${tmBlend}`
+      );
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      allData = data.teams.map((row, i) => ({
+        rank: i + 1,
+        team: row.team,
+        group: row.group,
+        elo: row.elo,
+        elo_effective: row.elo_effective,
+        group_prob: row.probs.group,
+        r16:        row.probs.r16,
+        qf:         row.probs.qf,
+        sf:         row.probs.sf,
+        final:      row.probs.final,
+        winner:     row.probs.winner,
+      }));
+
+      ["group_prob","r16","qf","sf","final","winner"].forEach(c => {
+        colMax[c] = Math.max(...allData.map(r => r[c]));
+      });
+
+      status.textContent = `${parseInt(n).toLocaleString()} sims complete`;
+      renderTable();
+      renderStandings();
+
+      // Invalidate matches cache since params may have changed
+      matchesLoaded = false;
+    } catch (err) {
+      status.textContent = `Error: ${err.message}`;
+      console.error(err);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // -----------------------------------------------------------------------
+  // Group filter
+  // -----------------------------------------------------------------------
+  document.getElementById("group-filter").addEventListener("click", e => {
+    const btn = e.target.closest(".grp-btn");
+    if (!btn) return;
+    document.querySelectorAll(".grp-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    activeGroup = btn.dataset.group;
+    renderTable();
+  });
+
+  // -----------------------------------------------------------------------
+  // Sort
+  // -----------------------------------------------------------------------
+  document.getElementById("results-table").querySelector("thead").addEventListener("click", e => {
+    const th = e.target.closest("th");
+    if (!th || !th.dataset.col || th.dataset.col === "rank") return;
+    const col = th.dataset.col;
+    if (sortCol === col) {
+      sortAsc = !sortAsc;
+    } else {
+      sortCol = col;
+      sortAsc = false;
+    }
+    updateSortHeaders();
+    renderTable();
+  });
+
+  function updateSortHeaders() {
+    document.querySelectorAll("th[data-col]").forEach(th => {
+      const arrow = th.querySelector(".sort-arrow");
+      if (!arrow) return;
+      th.classList.toggle("sorted", th.dataset.col === sortCol);
+      if (th.dataset.col === sortCol) {
+        arrow.textContent = sortAsc ? "▲" : "▼";
+      } else {
+        arrow.textContent = "";
+      }
+    });
+  }
+
+  // -----------------------------------------------------------------------
+  // Render tournament odds table
+  // -----------------------------------------------------------------------
+  function renderTable() {
+    const tbody = document.getElementById("table-body");
+
+    let rows = activeGroup === "ALL"
+      ? [...allData]
+      : allData.filter(r => r.group === activeGroup);
+
+    rows.sort((a, b) => {
+      const av = a[sortCol], bv = b[sortCol];
+      if (typeof av === "string") return sortAsc ? av.localeCompare(bv) : bv.localeCompare(av);
+      return sortAsc ? av - bv : bv - av;
+    });
+
+    if (rows.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state"><div>No data</div></div></td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = rows.map((row, idx) => `
+      <tr>
+        <td style="color:#475569">${idx + 1}</td>
+        <td><span class="group-badge">${row.group}</span></td>
+        <td class="team-name">${row.team}</td>
+        <td class="elo-val">${row.elo_effective > row.elo
+          ? `${row.elo} <span style="color:#60a5fa;font-size:0.75rem" title="Group-stage effective Elo with host bonus">→${row.elo_effective}</span>`
+          : row.elo}</td>
+        ${probCell(row.group_prob, "group",  "bar-group")}
+        ${probCell(row.r16,        "r16",    "bar-r16")}
+        ${probCell(row.qf,         "qf",     "bar-qf")}
+        ${probCell(row.sf,         "sf",     "bar-sf")}
+        ${probCell(row.final,      "final",  "bar-final")}
+        ${probCell(row.winner,     "winner", "bar-winner")}
+      </tr>
+    `).join("");
+  }
+
+  function probCell(val, col, barClass) {
+    const pct = val === undefined ? 0 : val * 100;
+    const max = (colMax[col] || 1) * 100;
+    const barWidth = max > 0 ? Math.round((pct / max) * 54) : 0;
+    const display = pct < 0.1 ? "<0.1%" : pct.toFixed(1) + "%";
+    return `
+      <td>
+        <div class="prob-cell">
+          <div class="prob-bar-wrap">
+            <div class="prob-bar ${barClass}" style="width:${barWidth}px"></div>
+          </div>
+          <span class="prob-text">${display}</span>
+        </div>
+      </td>`;
+  }
+
+  // -----------------------------------------------------------------------
+  // Expected Standings tab
+  // -----------------------------------------------------------------------
+  function renderStandings() {
+    if (allData.length === 0) return;
+
+    const byTeam = {};
+    for (const row of allData) byTeam[row.team] = row.group_prob;
+
+    const grid = document.getElementById("standings-grid");
+    const placeholder = document.getElementById("standings-placeholder");
+
+    grid.innerHTML = GROUPS_ORDER.map(grp => {
+      const teams = GROUP_TEAMS[grp];
+      if (!teams) return "";
+      const ranked = [...teams].sort((a, b) => (byTeam[b] || 0) - (byTeam[a] || 0));
+
+      const rows = ranked.map((team, idx) => {
+        const pct = (byTeam[team] || 0) * 100;
+        const barW = Math.round(pct * 0.6);  // max 60px at 100%
+        const display = pct.toFixed(1) + "%";
+        return `
+          <div class="standings-row">
+            <span class="standings-rank">${idx + 1}</span>
+            <span class="standings-team" title="${team}">${team}</span>
+            <div class="standings-bar-wrap">
+              <div class="standings-bar" style="width:${barW}px"></div>
+            </div>
+            <span class="standings-pct">${display}</span>
+          </div>`;
+      }).join("");
+
+      return `
+        <div class="standings-card">
+          <div class="standings-card-header">
+            <span class="sc-title">Group ${grp}</span>
+          </div>
+          ${rows}
+        </div>`;
+    }).join("");
+
+    placeholder.style.display = "none";
+    grid.style.display = "grid";
+  }
+
+  // -----------------------------------------------------------------------
+  // Group matches tab
+  // -----------------------------------------------------------------------
+  async function loadMatches() {
+    const homeAdv = getHomeAdv();
+    const tmBlend = getTmBlend();
+    const statusEl = document.getElementById("matches-status");
+    const gridEl = document.getElementById("matches-grid");
+
+    statusEl.style.display = "block";
+    statusEl.textContent = "Loading…";
+    gridEl.style.display = "none";
+
+    try {
+      const res = await fetch(
+        `${API_BASE}/api/matches?home_advantage=${homeAdv}&tm_blend=${tmBlend}`
+      );
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      gridEl.innerHTML = Object.entries(data).map(([group, info]) =>
+        renderGroupCard(group, info)
+      ).join("");
+
+      matchesLoaded = true;
+      matchesParamsKey = `${homeAdv}_${tmBlend}`;
+      statusEl.style.display = "none";
+      gridEl.style.display = "grid";
+    } catch (err) {
+      statusEl.textContent = `Error: ${err.message}`;
+      console.error(err);
+    }
+  }
+
+  function renderGroupCard(group, info) {
+    const roundLabels = ["Round 1 — Cautious", "Round 2 — Standard", "Round 3 — Decisive"];
+
+    // Group matches by round
+    const byRound = {};
+    for (const m of info.matches) {
+      if (!byRound[m.round]) byRound[m.round] = [];
+      byRound[m.round].push(m);
+    }
+
+    const matchesHtml = Object.entries(byRound).map(([round, ms]) => {
+      const label = roundLabels[parseInt(round) - 1] || `Round ${round}`;
+      const rows = ms.map(m => renderMatchRow(m)).join("");
+      return `<div class="match-round-block">
+        <div class="match-round-label" style="padding:8px 14px 0">${label}</div>
+        ${rows}
+      </div>`;
+    }).join("");
+
+    return `
+      <div class="group-card">
+        <div class="group-card-header">
+          <span class="grp-title">Group ${group}</span>
+          <span class="grp-teams">${info.teams.join(" · ")}</span>
+        </div>
+        ${matchesHtml}
+      </div>`;
+  }
+
+  function renderMatchRow(m) {
+    const wp = (m.p_win  * 100).toFixed(0);
+    const dp = (m.p_draw * 100).toFixed(0);
+    const lp = (m.p_loss * 100).toFixed(0);
+
+    // Proportional widths for stacked bar
+    const total = m.p_win + m.p_draw + m.p_loss;
+    const ww = ((m.p_win  / total) * 100).toFixed(1);
+    const dw = ((m.p_draw / total) * 100).toFixed(1);
+    const lw = ((m.p_loss / total) * 100).toFixed(1);
+
+    return `
+      <div class="match-row">
+        <div class="match-teams">
+          <span class="match-team">${m.team_a}</span>
+          <span class="match-xg">${m.xg_a.toFixed(2)} – ${m.xg_b.toFixed(2)} xG</span>
+          <span class="match-team right">${m.team_b}</span>
+        </div>
+        <div class="wdl-bar-wrap">
+          <div class="wdl-seg wdl-win"  style="width:${ww}%"></div>
+          <div class="wdl-seg wdl-draw" style="width:${dw}%"></div>
+          <div class="wdl-seg wdl-loss" style="width:${lw}%"></div>
+        </div>
+        <div class="wdl-labels">
+          <span class="wdl-w">W ${wp}%</span>
+          <span class="wdl-d">D ${dp}%</span>
+          <span class="wdl-l">L ${lp}%</span>
+        </div>
+      </div>`;
+  }
+
+  // Load matches immediately on page load (it's analytical — instant)
+  loadMatches();
+</script>
+</body>
+</html>
